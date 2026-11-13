@@ -1,21 +1,16 @@
 import Foundation
 
+/// When to ask for an App Store rating: after the second finished photo,
+/// once per app version. There is no install-age wait; StoreKit already caps
+/// the prompt at three showings a year, and most people never stay a week.
 public enum ReviewPromptPolicy {
-    public static let requiredExports = 3
-    public static let minimumAge: TimeInterval = 7 * 24 * 60 * 60
+    public static let requiredExports = 2
 
     public static func isEligible(
         successfulExports: Int,
-        installedAt: Date?,
-        now: Date,
         currentVersion: String,
         requestedVersion: String?
     ) -> Bool {
-        guard successfulExports >= requiredExports,
-              requestedVersion != currentVersion,
-              let installedAt,
-              now.timeIntervalSince(installedAt) >= minimumAge
-        else { return false }
-        return true
+        successfulExports >= requiredExports && requestedVersion != currentVersion
     }
 }

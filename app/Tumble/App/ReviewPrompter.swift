@@ -44,8 +44,6 @@ final class ReviewPrompter {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
         guard ReviewPromptPolicy.isEligible(
             successfulExports: defaults.integer(forKey: savedCountKey),
-            installedAt: defaults.object(forKey: installDateKey) as? Date,
-            now: now,
             currentVersion: version,
             requestedVersion: defaults.string(forKey: requestedVersionKey)
         ) else { return }

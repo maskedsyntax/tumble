@@ -69,21 +69,14 @@ struct TumbleThreeOneTests {
         #expect(CropGeometry.centeredCrop(aspect: nil, imageAspect: 1.5) == .full)
     }
 
-    @Test func reviewPromptRequiresThirdExportAndSevenDays() {
-        let installed = Date(timeIntervalSince1970: 1_000)
-        let daySix = installed.addingTimeInterval(6 * 24 * 60 * 60)
-        let daySeven = installed.addingTimeInterval(7 * 24 * 60 * 60)
-
-        #expect(!ReviewPromptPolicy.isEligible(successfulExports: 2, installedAt: installed, now: daySeven, currentVersion: "3.1.0", requestedVersion: nil))
-        #expect(!ReviewPromptPolicy.isEligible(successfulExports: 3, installedAt: installed, now: daySix, currentVersion: "3.1.0", requestedVersion: nil))
-        #expect(ReviewPromptPolicy.isEligible(successfulExports: 3, installedAt: installed, now: daySeven, currentVersion: "3.1.0", requestedVersion: nil))
+    @Test func reviewPromptRequiresSecondExport() {
+        #expect(!ReviewPromptPolicy.isEligible(successfulExports: 1, currentVersion: "3.1.0", requestedVersion: nil))
+        #expect(ReviewPromptPolicy.isEligible(successfulExports: 2, currentVersion: "3.1.0", requestedVersion: nil))
     }
 
     @Test func reviewPromptOccursAtMostOncePerVersion() {
-        let installed = Date(timeIntervalSince1970: 1_000)
-        let now = installed.addingTimeInterval(10 * 24 * 60 * 60)
-        #expect(!ReviewPromptPolicy.isEligible(successfulExports: 5, installedAt: installed, now: now, currentVersion: "3.1.0", requestedVersion: "3.1.0"))
-        #expect(ReviewPromptPolicy.isEligible(successfulExports: 5, installedAt: installed, now: now, currentVersion: "3.1.1", requestedVersion: "3.1.0"))
+        #expect(!ReviewPromptPolicy.isEligible(successfulExports: 5, currentVersion: "3.1.0", requestedVersion: "3.1.0"))
+        #expect(ReviewPromptPolicy.isEligible(successfulExports: 5, currentVersion: "3.1.1", requestedVersion: "3.1.0"))
     }
 
     @Test func exportGateFollowsTheActiveFilm() {
