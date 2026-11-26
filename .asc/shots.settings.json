@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "app": {
+    "bundle_id": "com.tumble.app",
+    "project": "app/Tumble.xcodeproj",
+    "scheme": "Tumble",
+    "simulator_udid": "booted"
+  },
+  "paths": {
+    "plan": ".asc/screenshots.json",
+    "raw_dir": "./screenshots/3.1/raw",
+    "framed_dir": "./screenshots/3.1/framed"
+  },
+  "pipeline": {
+    "frame_enabled": false,
+    "upload_enabled": false
+  },
+  "upload": {
+    "version_localization_id": "",
+    "device_type": "APP_IPHONE_67",
+    "source_dir": "./screenshots/3.1/final"
+  }
+}

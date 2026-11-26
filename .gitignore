@@ -97,6 +97,9 @@ video/public/looks/
 app/.env
 app/.ci-bin/
 .posthog-wizard-cache/
-.asc/
+.asc/*
+!.asc/shots.settings.json
+!.asc/screenshots.json
+screenshots/3.1/raw/
 .vercel
 .env*

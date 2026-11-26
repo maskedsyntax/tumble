@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "app": {
+    "bundle_id": "com.tumble.app",
+    "udid": "booted",
+    "output_dir": "./screenshots/3.1/raw"
+  },
+  "steps": [
+    { "action": "launch" },
+    { "action": "wait_for", "label": "Choose a Photo", "timeout_ms": 8000 },
+    { "action": "screenshot", "name": "03-home" }
+  ]
+}
