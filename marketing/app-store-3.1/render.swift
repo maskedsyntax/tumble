@@ -367,7 +367,7 @@ func pill(_ c: Canvas, _ label: String, symbol: String?, center: CGPoint, font: 
 
 func heroPage(_ c: Canvas) {
     backdrop(c, .graphite, glow: CGPoint(x: W / 2, y: 1250))
-    headline("VINTAGE PHOTO EDITOR", "Your photos,", "on film.")
+    headline("VINTAGE CAMERA & FILM", "Your photos,", "on film.")
     filmPrint(c, graded("03-flower-market", "silver"), center: CGPoint(x: 150, y: 1060), width: 420, degrees: -9,
               caption: stockName("silver"))
     filmPrint(c, graded("10-motel-pool", "hazyFlare"), center: CGPoint(x: 150, y: 2200), width: 400, degrees: 6,
@@ -566,10 +566,10 @@ func privacyPills(_ c: Canvas, y: CGFloat) {
 // MARK: - Output
 
 let pages: [(String, (Canvas) -> Void)] = [
-    ("01-hero", heroPage),
-    ("02-compare", comparePage),
+    ("04-hero", heroPage),
+    ("01-compare", comparePage),
     ("03-looks", looksPage),
-    ("04-postcard", postcardPage),
+    ("02-postcard", postcardPage),
     ("05-strength", amountPage),
     ("06-crop", cropPage),
     ("07-drawer", drawerPage),

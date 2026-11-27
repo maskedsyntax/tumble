@@ -18,7 +18,7 @@ let duoPhoneX = (1320 - duoPhoneWidth) / 2
 
 func duoHeroPage(_ c: Canvas) {
     backdrop(c, .graphite, glow: CGPoint(x: W / 2, y: 1000))
-    headline("VINTAGE PHOTO EDITOR", "Your photos,", "on film.")
+    headline("VINTAGE CAMERA & FILM", "Your photos,", "on film.")
     filmPrint(c, graded("03-flower-market", "silver"), center: CGPoint(x: 205, y: 860), width: 360, degrees: -9,
               caption: stockName("silver"))
     filmPrint(c, graded("10-motel-pool", "hazyFlare"), center: CGPoint(x: 200, y: 1450), width: 350, degrees: 6,
@@ -192,10 +192,10 @@ func duoCompletePage(_ c: Canvas) {
 }
 
 let duoPages: [(String, (Canvas) -> Void)] = [
-    ("01-hero", duoHeroPage),
-    ("02-compare", duoComparePage),
+    ("04-hero", duoHeroPage),
+    ("01-compare", duoComparePage),
     ("03-looks", duoLooksPage),
-    ("04-postcard", duoPostcardPage),
+    ("02-postcard", duoPostcardPage),
     ("05-strength", duoAmountPage),
     ("06-crop", duoCropPage),
     ("07-drawer", duoDrawerPage),

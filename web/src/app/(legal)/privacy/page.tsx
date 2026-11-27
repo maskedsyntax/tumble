@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         &larr; Back to Tumble
       </Link>
       <h1 className="mt-6 font-display text-4xl font-semibold text-cream">Privacy</h1>
-      <p className="mt-2 text-sm text-cream/50">Last updated September 5, 2026.</p>
+      <p className="mt-2 text-sm text-cream/50">Last updated November 27, 2026.</p>
 
       <div className="mt-8 space-y-8 leading-relaxed text-cream/80">
         <section>
@@ -86,10 +86,25 @@ export default function PrivacyPage() {
             Optional analytics and diagnostics
           </h2>
           <p className="mt-3">
-            Analytics is off by default on iOS and Android. After your first
-            successful save, Tumble offers an optional choice to share anonymous
-            product events, crash diagnostics, and masked session replay through
-            PostHog. Nothing is sent to PostHog before you consent.
+            On iPhone, from version 3.1.2, Tumble shares anonymous product
+            events (which screens and buttons are used) and crash diagnostics
+            through PostHog by default, so we can see where the app needs
+            work. The app tells you this when you first open it, and you can
+            turn it off at any time in Settings. Events are not linked to your
+            name, email, or Tumble account, and PostHog is set to discard IP
+            addresses.
+          </p>
+          <p className="mt-3">
+            If your App Store country is in the European Union, the European
+            Economic Area, the United Kingdom, or Switzerland, or Tumble cannot
+            tell where you are, analytics stays off until you choose to share
+            it, and nothing is sent to PostHog before you consent. On Android,
+            analytics is off until you choose to share it.
+          </p>
+          <p className="mt-3">
+            Masked session replay is never on by default. It is recorded only
+            if you turn on &ldquo;Share masked screen recordings&rdquo; in
+            Settings, or if you allowed it when an earlier version asked.
           </p>
           <p className="mt-3">
             Tumble never includes photo pixels, filenames, private draft IDs,
@@ -98,7 +113,7 @@ export default function PrivacyPage() {
             content is excluded or paused wherever masking cannot be verified.
           </p>
           <p className="mt-3">
-            You can change this choice in Settings. Turning analytics off stops
+            You can change these choices in Settings. Turning analytics off stops
             capture, clears queued events, and resets the anonymous analytics
             identity. Tumble does not use analytics for advertising or tracking
             across other companies&rsquo; apps and websites.

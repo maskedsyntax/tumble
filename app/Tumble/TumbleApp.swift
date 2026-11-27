@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import SwiftData
 import FirebaseCore
 import GoogleSignIn
@@ -65,6 +66,11 @@ struct TumbleApp: App {
             }
             .environment(app)
             .preferredColorScheme(.dark)
+            .task {
+                // The App Store country decides whether anonymous analytics
+                // is on by default (consent is required in the EU/EEA/UK/CH).
+                TumbleAnalytics.shared.setStorefrontCountry(await Storefront.current?.countryCode)
+            }
             .onOpenURL { url in
                 _ = GIDSignIn.sharedInstance.handle(url)
             }

@@ -6,6 +6,7 @@ struct TumbleSettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var analyticsEnabled = false
+    @State private var replayEnabled = false
     @State private var showAccount = false
     @State private var showComplete = false
     var onReplayIntroduction: (() -> Void)? = nil
@@ -44,17 +45,38 @@ struct TumbleSettingsView: View {
                                     set: { value in
                                         analyticsEnabled = value
                                         TumbleAnalytics.shared.setEnabled(value)
+                                        replayEnabled = TumbleAnalytics.shared.isReplayEnabled
                                     }
                                 )) {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text("Share anonymous diagnostics")
+                                        Text("Share anonymous usage")
                                             .font(Typography.headline)
-                                        Text("Crash reports and masked usage events. Photo pixels are never included.")
+                                        Text("Which screens and buttons are used, plus crash reports. No photos, notes, names, or IP addresses.")
                                             .font(Typography.caption)
                                             .foregroundStyle(Palette.textSecondary)
                                     }
                                 }
                                 .tint(Palette.amber)
+                            }
+
+                            settingCard {
+                                Toggle(isOn: Binding(
+                                    get: { replayEnabled },
+                                    set: { value in
+                                        replayEnabled = value
+                                        TumbleAnalytics.shared.setReplayEnabled(value)
+                                    }
+                                )) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Share masked screen recordings")
+                                            .font(Typography.headline)
+                                        Text("Off unless you turn it on. Photos and text are hidden. Starts from the next launch.")
+                                            .font(Typography.caption)
+                                            .foregroundStyle(Palette.textSecondary)
+                                    }
+                                }
+                                .tint(Palette.amber)
+                                .disabled(!analyticsEnabled)
                             }
 
                             Link(destination: URL(string: "https://gettumbleapp.com/privacy")!) {
@@ -93,7 +115,10 @@ struct TumbleSettingsView: View {
             .toolbarBackground(Palette.blueDeep, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
         }
-        .onAppear { analyticsEnabled = TumbleAnalytics.shared.isEnabled }
+        .onAppear {
+            analyticsEnabled = TumbleAnalytics.shared.isEnabled
+            replayEnabled = TumbleAnalytics.shared.isReplayEnabled
+        }
         .sheet(isPresented: $showComplete) { CompletePaywallView().environment(app) }
         .sheet(isPresented: $showAccount) { AccountView().environment(app) }
     }

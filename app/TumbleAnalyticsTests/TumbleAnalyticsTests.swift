@@ -78,4 +78,25 @@ struct TumbleAnalyticsTests {
         ])
         #expect(RestoreOutcome.allCases.map(\.rawValue) == ["completed", "error"])
     }
+
+    @Test func consentIsRequiredInEuropeAndUnknownRegions() {
+        for code in ["DE", "FRA", "GB", "GBR", "CH", "NOR", "ie"] {
+            #expect(TumbleAnalytics.requiresConsent(storefront: code, deviceRegion: nil))
+        }
+        #expect(TumbleAnalytics.requiresConsent(storefront: nil, deviceRegion: nil))
+        #expect(TumbleAnalytics.requiresConsent(storefront: "", deviceRegion: nil))
+    }
+
+    @Test func analyticsDefaultsOnElsewhere() {
+        for code in ["USA", "IND", "CAN", "JPN", "BRA", "US", "IN"] {
+            #expect(!TumbleAnalytics.requiresConsent(storefront: code, deviceRegion: nil))
+        }
+    }
+
+    @Test func storefrontWinsOverDeviceRegion() {
+        // A UK App Store account on a US-region phone still needs consent.
+        #expect(TumbleAnalytics.requiresConsent(storefront: "GBR", deviceRegion: "US"))
+        #expect(!TumbleAnalytics.requiresConsent(storefront: "USA", deviceRegion: "DE"))
+        #expect(TumbleAnalytics.requiresConsent(storefront: nil, deviceRegion: "DE"))
+    }
 }

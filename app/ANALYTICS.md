@@ -1,8 +1,27 @@
 # Tumble analytics contract
 
-Tumble sends anonymous, consent-gated product analytics to PostHog project
-`585380`. Schema version 3 describes the canvas-first 3.1 product. The app
-does not call `identify`; no event is collected or backfilled before consent.
+Tumble sends anonymous product analytics to PostHog project `771740`
+("Tumble iOS", US cloud) from 3.1.2 on. Builds 3.0.0–3.1.1 shipped without a
+project token and sent nothing; the retired project `585380` only holds 2.0.2
+data. Schema version 3 describes the canvas-first 3.1 product. The app does not
+call `identify`.
+
+## Consent model (3.1.2+)
+
+| Situation | Product events + crashes | Masked session replay |
+|---|---|---|
+| Storefront outside EU/EEA/UK/CH, no choice made | On by default (notice in onboarding) | Off |
+| Storefront in EU/EEA/UK/CH, or region unknown | Off until "Allow" | On only with that "Allow" |
+| User chose in onboarding or Settings | Their choice | Separate Settings switch |
+| Allowed via the pre-3.1.2 prompt | On | On (that prompt named replay) |
+
+- The region comes from `Storefront.current` at launch, falling back to the
+  device region; unknown fails closed. See `TumbleAnalytics.consentRequiredRegions`.
+- An explicit "Not now" or Settings switch-off is never overridden.
+- Every event carries `consent_basis` (`default` or `explicit`).
+- Turning replay on in Settings applies from the next launch; turning it off
+  stops recording immediately.
+- PostHog project setting "Discard client IP data" must stay on.
 
 Every event includes `schema_version`, `build_channel`, and `entitlement`.
 Production insights must filter to `build_channel = app_store`.

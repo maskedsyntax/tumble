@@ -36,8 +36,10 @@ Capture or import → preview film → edit → save or share.
 ## Privacy / trust
 
 Photos and postcard notes remain on-device. There is no Tumble photo cloud,
-social feed, advertising, or watermark. Optional analytics is disabled until
-explicit consent. An optional Tumble account is only for buying and linking
+social feed, advertising, or watermark. From 3.1.2, anonymous product events
+and crash reports are on by default on iPhone (no IP, not linked to a person)
+and can be turned off in Settings; in the EU/EEA, UK, and Switzerland they wait
+for consent. Masked session replay is always opt-in. An optional Tumble account is only for buying and linking
 film ownership.
 
 ## Constraints

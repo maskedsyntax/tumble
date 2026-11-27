@@ -171,7 +171,26 @@ public final class TumbleAnalytics {
     public static let shared = TumbleAnalytics()
 
     public static let schemaVersion = 3
+    /// The user's explicit analytics choice. Absent until they answer the
+    /// prompt or flip the Settings switch.
     public static let consentKey = "tumble.analytics.enabled"
+    /// Explicit opt-in for masked session replay, which is never on by default.
+    public static let replayConsentKey = "tumble.analytics.replay.enabled"
+    /// Last known App Store storefront country (ISO alpha-3, e.g. "USA").
+    public static let storefrontKey = "tumble.analytics.storefront"
+
+    /// Countries where analytics waits for consent: the EU, the rest of the
+    /// EEA, the UK, and Switzerland. Alpha-2 (device region) and alpha-3
+    /// (App Store storefront) codes. Everywhere else anonymous product events
+    /// and crash reports are on by default and can be turned off in Settings.
+    public static let consentRequiredRegions: Set<String> = [
+        "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT",
+        "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+        "IS", "LI", "NO", "GB", "CH",
+        "AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "IRL", "ITA",
+        "LVA", "LTU", "LUX", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE",
+        "ISL", "LIE", "NOR", "GBR", "CHE",
+    ]
     public static let forbiddenPropertyFragments = [
         "caption", "filename", "file_name", "photo_id", "image_data", "raw_image", "developed_image",
         "free_text", "note_content", "crop_coordinate", "pixel"
@@ -186,10 +205,74 @@ public final class TumbleAnalytics {
 
     private init() {}
 
-    public var isEnabled: Bool {
+    /// The user's explicit choice, or nil if they have never made one.
+    public var explicitChoice: Bool? {
         let defaults = AppGroup.defaults
-        guard defaults.object(forKey: Self.consentKey) != nil else { return false }
+        guard defaults.object(forKey: Self.consentKey) != nil else { return nil }
         return defaults.bool(forKey: Self.consentKey)
+    }
+
+    /// Whether this user's country requires consent before any analytics.
+    /// Until the App Store country has been checked once, nothing starts by
+    /// default (fail closed). If StoreKit cannot tell, the device region decides.
+    public var requiresConsent: Bool {
+        guard let storefront = AppGroup.defaults.string(forKey: Self.storefrontKey) else { return true }
+        return Self.requiresConsent(
+            storefront: storefront == Self.unknownStorefront ? nil : storefront,
+            deviceRegion: Locale.current.region?.identifier
+        )
+    }
+
+    static let unknownStorefront = "?"
+
+    /// Unknown region counts as consent-required, so the default fails closed.
+    public static func requiresConsent(storefront: String?, deviceRegion: String?) -> Bool {
+        guard let region = storefront ?? deviceRegion, !region.isEmpty else { return true }
+        return consentRequiredRegions.contains(region.uppercased())
+    }
+
+    /// Anonymous product events and crash reports: the explicit choice when
+    /// there is one, otherwise on by default outside consent-required regions.
+    public var isEnabled: Bool {
+        explicitChoice ?? !requiresConsent
+    }
+
+    /// The onboarding prompt is only needed where consent is required and
+    /// the user has not chosen yet.
+    public var needsConsentPrompt: Bool {
+        explicitChoice == nil && requiresConsent
+    }
+
+    /// Masked session replay needs an explicit opt-in. The pre-3.1.2 prompt
+    /// named replay, so an explicit "Allow" from it still covers replay.
+    public var isReplayEnabled: Bool {
+        guard isEnabled else { return false }
+        let defaults = AppGroup.defaults
+        if defaults.object(forKey: Self.replayConsentKey) != nil {
+            return defaults.bool(forKey: Self.replayConsentKey)
+        }
+        return explicitChoice == true
+    }
+
+    /// "explicit" when the user chose, "default" when on by default.
+    public var consentBasis: String {
+        explicitChoice == nil ? "default" : "explicit"
+    }
+
+    /// Record the App Store storefront country once StoreKit reports it, and
+    /// start analytics if that makes it on by default.
+    public func setStorefrontCountry(_ code: String?) {
+        let value = (code?.isEmpty == false) ? code!.uppercased() : Self.unknownStorefront
+        // Keep a known country over a later failed lookup (e.g. offline).
+        if value == Self.unknownStorefront,
+           let stored = AppGroup.defaults.string(forKey: Self.storefrontKey),
+           stored != Self.unknownStorefront { return }
+        AppGroup.defaults.set(value, forKey: Self.storefrontKey)
+        if !configured, isEnabled {
+            configure(requestedRuntime, bundle: requestedBundle ?? .main)
+        } else if configured, !isEnabled {
+            PostHogSDK.shared.optOut()
+        }
     }
 
     public func configure(_ runtime: AnalyticsRuntime, bundle: Bundle = .main) {
@@ -224,7 +307,7 @@ public final class TumbleAnalytics {
         config.rageClickConfig.enabled = false
         config.errorTrackingConfig.autoCapture = runtime == .mainApp
 
-        if runtime == .mainApp {
+        if runtime == .mainApp && isReplayEnabled {
             config.sessionReplay = true
             config.sessionReplayConfig.maskAllTextInputs = true
             config.sessionReplayConfig.maskAllImages = true
@@ -236,14 +319,16 @@ public final class TumbleAnalytics {
             config.sessionReplayConfig.throttleDelay = 1
             config.sessionReplayConfig.sampleRate = NSNumber(value: 0.10)
         } else {
-            config.enableSwizzling = false
             config.sessionReplay = false
+            if runtime != .mainApp { config.enableSwizzling = false }
         }
 
         let configuredBuildChannel = buildChannel
+        let configuredConsentBasis = consentBasis
         config.setBeforeSend { event in
             event.properties["schema_version"] = Self.schemaVersion
             event.properties["build_channel"] = configuredBuildChannel
+            event.properties["consent_basis"] = configuredConsentBasis
             if !event.event.hasPrefix("$") {
                 for key in event.properties.keys where Self.isForbiddenProperty(key) {
                     event.properties.removeValue(forKey: key)
@@ -266,6 +351,7 @@ public final class TumbleAnalytics {
         properties["schema_version"] = Self.schemaVersion
         properties["build_channel"] = buildChannel
         properties["entitlement"] = entitlement
+        properties["consent_basis"] = consentBasis
         if let currentScreen { properties["source_screen"] = currentScreen.rawValue }
         PostHogSDK.shared.capture(event.name, properties: properties)
     }
@@ -280,7 +366,21 @@ public final class TumbleAnalytics {
         ])
     }
 
+    /// Turn masked session replay on or off. Turning it on takes effect from
+    /// the next launch; turning it off stops recording immediately.
+    public func setReplayEnabled(_ enabled: Bool) {
+        AppGroup.defaults.set(enabled, forKey: Self.replayConsentKey)
+        if !enabled, configured {
+            PostHogSDK.shared.stopSessionRecording()
+        }
+    }
+
     public func setEnabled(_ enabled: Bool) {
+        // Pin today's replay state before the choice changes, so switching
+        // usage analytics on from Settings never switches replay on with it.
+        if AppGroup.defaults.object(forKey: Self.replayConsentKey) == nil {
+            AppGroup.defaults.set(isReplayEnabled, forKey: Self.replayConsentKey)
+        }
         AppGroup.defaults.set(enabled, forKey: Self.consentKey)
         if enabled {
             if configured {
@@ -295,12 +395,12 @@ public final class TumbleAnalytics {
     }
 
     public func pauseReplay() {
-        guard configured, isEnabled else { return }
+        guard configured, isReplayEnabled else { return }
         PostHogSDK.shared.stopSessionRecording()
     }
 
     public func resumeReplay() {
-        guard configured, isEnabled else { return }
+        guard configured, isReplayEnabled else { return }
         PostHogSDK.shared.startSessionRecording()
     }
 

@@ -28,8 +28,8 @@ settings:
     DEVELOPMENT_TEAM: GVGJLY2H53
     # CURRENT_PROJECT_VERSION only matters for uploads from a Mac: Xcode Cloud
     # sets CFBundleVersion from its own build number and ignores this.
-    MARKETING_VERSION: "3.1.1"
-    CURRENT_PROJECT_VERSION: "36"
+    MARKETING_VERSION: "3.1.2"
+    CURRENT_PROJECT_VERSION: "37"
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     GENERATE_INFOPLIST_FILE: YES
@@ -108,6 +108,18 @@ targets:
         REVENUECAT_API_KEY: appl_AqGfGhaCvpLnSDxjusKTULaLnKr
         OTHER_LDFLAGS: "$(inherited) -ObjC"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      # 3.0.0 and 3.1.1 shipped with an empty POSTHOG_PROJECT_TOKEN (no app/.env
+      # on the release Mac), so analytics silently disabled itself. A Release
+      # build must never go out blind again.
+      - name: Require PostHog configuration for Release
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" != "Release" ]; then exit 0; fi
+          if [ -z "$POSTHOG_PROJECT_TOKEN" ] || [ -z "$POSTHOG_HOST" ]; then
+            echo "error: POSTHOG_PROJECT_TOKEN/POSTHOG_HOST are empty. Add them to app/.env (or the Xcode Cloud environment) and re-run ./scripts/generate-project.sh."
+            exit 1
+          fi
     postBuildScripts:
       - name: Upload dSYMs to PostHog
         basedOnDependencyAnalysis: false
@@ -120,7 +132,7 @@ targets:
             exit 0
           fi
           export POSTHOG_CLI_HOST="${POSTHOG_CLI_HOST:-https://us.posthog.com}"
-          export POSTHOG_CLI_PROJECT_ID="${POSTHOG_CLI_PROJECT_ID:-585380}"
+          export POSTHOG_CLI_PROJECT_ID="${POSTHOG_CLI_PROJECT_ID:-771740}"
           export POSTHOG_SKIP_ON_CONFLICT=1
           export PATH="$SRCROOT/.ci-bin:$PATH"
           "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/posthog-ios/build-tools/upload-symbols.sh"

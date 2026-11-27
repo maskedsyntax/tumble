@@ -14,6 +14,9 @@ if [ -f .env ]; then
 fi
 
 : "${POSTHOG_PROJECT_TOKEN:=}"
+if [ -z "$POSTHOG_PROJECT_TOKEN" ]; then
+  echo "warning: POSTHOG_PROJECT_TOKEN is empty; analytics will be disabled and Release builds will fail. Add it to app/.env." >&2
+fi
 : "${POSTHOG_HOST:=https://us.i.posthog.com}"
 export POSTHOG_PROJECT_TOKEN POSTHOG_HOST
 

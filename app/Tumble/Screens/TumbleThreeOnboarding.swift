@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import TumbleAnalytics
 import TumbleKit
@@ -12,6 +13,7 @@ struct TumbleThreeOnboarding: View {
     @State private var postcard = false
     @State private var rendered: UIImage?
     @State private var showAnalyticsChoice = false
+    @State private var needsConsentPrompt = TumbleAnalytics.shared.needsConsentPrompt
 
     private let source = UIImage(named: "onboarding-editorial") ?? FilmScene.warmPortrait.image(size: 1200)
     private let sampleStocks = ["fadedInstant", "disposable", "goldenHour"]
@@ -60,7 +62,7 @@ struct TumbleThreeOnboarding: View {
                     ) { postcard = $0 }
 
                     VStack(spacing: 12) {
-                        Button { showAnalyticsChoice = true } label: {
+                        Button { finishIntroduction() } label: {
                             Label("Start with my photo", systemImage: "photo.on.rectangle.angled")
                         }
                         .buttonStyle(PrimaryButtonStyle(height: 54))
@@ -69,6 +71,14 @@ struct TumbleThreeOnboarding: View {
                             .font(Typography.caption)
                             .foregroundStyle(Palette.textSecondary)
                             .multilineTextAlignment(.center)
+
+                        if !needsConsentPrompt {
+                            Text("Tumble counts anonymous usage to improve the app. Turn it off anytime in Settings.")
+                                .font(Typography.caption)
+                                .foregroundStyle(Palette.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .padding(.horizontal, 24)
@@ -79,14 +89,37 @@ struct TumbleThreeOnboarding: View {
         }
         .animation(Motion.fade, value: postcard)
         .task(id: stockID) { await renderSample() }
+        .task {
+            // Resolve the App Store country before deciding prompt vs notice.
+            TumbleAnalytics.shared.setStorefrontCountry(await Storefront.current?.countryCode)
+            needsConsentPrompt = TumbleAnalytics.shared.needsConsentPrompt
+        }
         .alert("Help improve Tumble?", isPresented: $showAnalyticsChoice) {
             Button("Allow anonymous analytics") {
+                // This prompt names masked session replay, so "Allow" covers it.
+                TumbleAnalytics.shared.setReplayEnabled(true)
                 TumbleAnalytics.shared.setEnabled(true)
+                // Nothing before consent can be recorded, so the funnel
+                // starts here: the user finished the sample and opted in.
+                TumbleAnalytics.shared.capture(.onboardingCompleted(path: "sample_to_import", tier: "free"))
                 onDone()
             }
             Button("Not now", role: .cancel) { onDone() }
         } message: {
             Text("Share anonymous product events, crash diagnostics, and masked session replay. Photo pixels, filenames, edits, and notes are never sent. You can change this in Settings.")
+        }
+    }
+
+    /// Where consent is required (EU, EEA, UK, Switzerland) and the user has
+    /// not chosen yet, ask first. Elsewhere analytics is on by default and the
+    /// notice above the button says so.
+    private func finishIntroduction() {
+        needsConsentPrompt = TumbleAnalytics.shared.needsConsentPrompt
+        if needsConsentPrompt {
+            showAnalyticsChoice = true
+        } else {
+            TumbleAnalytics.shared.capture(.onboardingCompleted(path: "sample_to_import", tier: "free"))
+            onDone()
         }
     }
 

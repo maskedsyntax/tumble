@@ -14,6 +14,7 @@ Only **Verified** claims may appear on screen. See the remotion-ads `references/
 - No Tumble photo cloud, feed, ads, advertising tracking, or subscription.
 - Photos and postcard notes remain on-device.
 - Anonymous product analytics and masked diagnostics can be disabled in-app.
+- Anonymous analytics is not linked to a person and never includes photos or notes.
 - Tumble Complete is a one-time purchase.
 - Tumble is a native iPhone and Android film camera and Studio.
 - Tumble has a live App Store download URL.
